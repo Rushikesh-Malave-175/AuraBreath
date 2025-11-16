@@ -1,8 +1,8 @@
 # AuraBreath
-### A simple windows breathing assistant app to practice mindful breathing while using your computer, to have infinite enegy and boost brain power
+### A simple windows breathing assistant app to practice mindful breathing while using your computer
 
 
-### 🌟 Features
+### Features
 
 - "Always on Top" toggle to keep the window visible while you're working on something else.
 - Background color changes to guide each breathing phase:
