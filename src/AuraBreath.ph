@@ -2,7 +2,7 @@ import sys
 import webbrowser
 from PyQt5.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton, QLineEdit,
-    QVBoxLayout, QHBoxLayout, QCheckBox, QMessageBox, QStackedLayout
+    QVBoxLayout, QHBoxLayout, QCheckBox, QMessageBox, QStackedLayout, QComboBox
 )
 from PyQt5.QtGui import QIcon, QColor, QFont, QPainter
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
@@ -41,16 +41,19 @@ class BreathingThread(QThread):
     update_slide = pyqtSignal(float)
     update_colors = pyqtSignal(str, str)
 
-    def __init__(self, inhale, hold, exhale):
+    def __init__(self, inhale, hold, exhale, exhale_hold):
         super().__init__()
         self.inhale = inhale
         self.hold = hold
         self.exhale = exhale
+        self.exhale_hold = exhale_hold
         self.running = True
         self.color_sequence = [
             ("#FF8C00", "#87CEEB", self.inhale),  # Exhale ➔ Inhale
             ("#87CEEB", "#4B0082", self.hold),    # Inhale ➔ Hold
-            ("#4B0082", "#FF8C00", self.exhale)   # Hold ➔ Exhale
+            ("#4B0082", "#FF8C00", self.exhale),  # Hold ➔ Exhale
+            ("#FF8C00", "#2E8B57", self.exhale_hold),  # Exhale ➔ Exhale Hold
+            ("#2E8B57", "#87CEEB", 1)  # Exhale Hold ➔ Inhale transition
         ]
 
     def run(self):
@@ -71,6 +74,15 @@ class BreathingThread(QThread):
         self.running = False
 
 class AuraBreathApp(QWidget):
+    BREATHING_STYLES = {
+        "Pranic Breathing": (1, 4, 2, 0),
+        "Box Breathing": (1, 1, 1, 1),
+        "4-7-8 Breathing": (4, 7, 8, 0),
+        "Coherent Breathing": (1, 0, 1, 0),
+        "Wim Hof (timed pattern)": (1, 0, 1, 0),
+        "Custom": None,
+    }
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("AuraBreath")
@@ -97,15 +109,21 @@ class AuraBreathApp(QWidget):
         subtitle.setFont(QFont("Segoe UI", 10))
         subtitle.setAlignment(Qt.AlignCenter)
 
+        self.style_selector = QComboBox()
+        self.style_selector.addItems(self.BREATHING_STYLES.keys())
+
         self.inhale_input = self.make_input("6")
         self.hold_input = self.make_input("24")
         self.exhale_input = self.make_input("12")
+        self.exhale_hold_input = self.make_input("0")
 
         ui_layout.addWidget(title)
         ui_layout.addWidget(subtitle)
+        ui_layout.addLayout(self.label_input("Breathing style:", self.style_selector))
         ui_layout.addLayout(self.label_input("Inhale (Sky Blue):", self.inhale_input))
         ui_layout.addLayout(self.label_input("Hold (Indigo):", self.hold_input))
         ui_layout.addLayout(self.label_input("Exhale (Warm Orange):", self.exhale_input))
+        ui_layout.addLayout(self.label_input("Exhale Hold (Sea Green):", self.exhale_hold_input))
 
         self.top_cb = QCheckBox("Always on top")
         self.top_cb.stateChanged.connect(self.set_always_on_top)
@@ -126,6 +144,10 @@ class AuraBreathApp(QWidget):
         self.color_widget = ColorSlideWidget()
         self.stack.addWidget(self.color_widget)
 
+        self.style_selector.currentTextChanged.connect(self.on_style_changed)
+        self.inhale_input.textChanged.connect(self.apply_ratio_from_inhale)
+        self.on_style_changed(self.style_selector.currentText())
+
     def make_input(self, text):
         box = QLineEdit(text)
         box.setFont(QFont("Segoe UI", 10))
@@ -139,6 +161,48 @@ class AuraBreathApp(QWidget):
         layout.addWidget(field)
         return layout
 
+    def _calculate_ratio_values(self, inhale):
+        style = self.style_selector.currentText()
+        ratio = self.BREATHING_STYLES.get(style)
+        if ratio is None:
+            return None
+        in_ratio, hold_ratio, exhale_ratio, exhale_hold_ratio = ratio
+        base = inhale / in_ratio
+        return (
+            int(round(base * hold_ratio)),
+            int(round(base * exhale_ratio)),
+            int(round(base * exhale_hold_ratio)),
+        )
+
+    def on_style_changed(self, style):
+        custom_mode = self.BREATHING_STYLES.get(style) is None
+        self.hold_input.setReadOnly(not custom_mode)
+        self.exhale_input.setReadOnly(not custom_mode)
+        self.exhale_hold_input.setReadOnly(not custom_mode)
+        if not custom_mode:
+            self.apply_ratio_from_inhale()
+
+    def apply_ratio_from_inhale(self):
+        if self.BREATHING_STYLES.get(self.style_selector.currentText()) is None:
+            return
+
+        try:
+            inhale = int(self.inhale_input.text())
+        except ValueError:
+            return
+
+        if inhale <= 0:
+            return
+
+        values = self._calculate_ratio_values(inhale)
+        if values is None:
+            return
+
+        hold, exhale, exhale_hold = values
+        self.hold_input.setText(str(hold))
+        self.exhale_input.setText(str(exhale))
+        self.exhale_hold_input.setText(str(exhale_hold))
+
     def set_always_on_top(self):
         self.setWindowFlag(Qt.WindowStaysOnTopHint, self.top_cb.isChecked())
         self.show()
@@ -148,8 +212,13 @@ class AuraBreathApp(QWidget):
             inhale = int(self.inhale_input.text())
             hold = int(self.hold_input.text())
             exhale = int(self.exhale_input.text())
+            exhale_hold = int(self.exhale_hold_input.text())
         except ValueError:
             QMessageBox.critical(self, "Input Error", "Enter valid seconds.")
+            return
+
+        if inhale <= 0 or hold < 0 or exhale < 0 or exhale_hold < 0:
+            QMessageBox.critical(self, "Input Error", "Use positive seconds (inhale > 0).")
             return
 
         # Switch to color animation view
@@ -159,7 +228,7 @@ class AuraBreathApp(QWidget):
             self.thread.stop()
             self.thread.wait()
 
-        self.thread = BreathingThread(inhale, hold, exhale)
+        self.thread = BreathingThread(inhale, hold, exhale, exhale_hold)
         self.thread.update_slide.connect(self.color_widget.set_progress)
         self.thread.update_colors.connect(self.color_widget.set_colors)
         self.thread.start()
