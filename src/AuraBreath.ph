@@ -10,8 +10,8 @@ from PyQt5.QtCore import Qt, QThread, pyqtSignal
 class ColorSlideWidget(QWidget):
     def __init__(self):
         super().__init__()
-        self.start_color = QColor("#FF8C00")  # Default starting color
-        self.end_color = QColor("#87CEEB")    # Next color
+        self.start_color = QColor("#FF8C00")  
+        self.end_color = QColor("#87CEEB")    
         self.progress = 0.0  # 0 to 1
 
     def set_colors(self, start_color, end_color):
@@ -28,10 +28,8 @@ class ColorSlideWidget(QWidget):
         painter = QPainter(self)
         rect = self.rect()
 
-        # Draw start color fully
         painter.fillRect(rect, self.start_color)
 
-        # Draw the sliding color on top
         if self.progress > 0:
             slide_width = int(rect.width() * self.progress)
             sliding_rect = rect.adjusted(0, 0, -rect.width() + slide_width, 0)
@@ -49,11 +47,11 @@ class BreathingThread(QThread):
         self.exhale_hold = exhale_hold
         self.running = True
         self.color_sequence = [
-            ("#FF8C00", "#87CEEB", self.inhale),  # Exhale ➔ Inhale
-            ("#87CEEB", "#4B0082", self.hold),    # Inhale ➔ Hold
-            ("#4B0082", "#FF8C00", self.exhale),  # Hold ➔ Exhale
-            ("#FF8C00", "#2E8B57", self.exhale_hold),  # Exhale ➔ Exhale Hold
-            ("#2E8B57", "#87CEEB", 1)  # Exhale Hold ➔ Inhale transition
+            ("#FF8C00", "#87CEEB", self.inhale),  # Exhale > Inhale
+            ("#87CEEB", "#4B0082", self.hold),    # Inhale >Hold
+            ("#4B0082", "#FF8C00", self.exhale),  # Hold> Exhale
+            ("#FF8C00", "#2E8B57", self.exhale_hold),  # Exhale >Exhale Hold
+            ("#2E8B57", "#87CEEB", 1)  # Exhale Hold>Inhale transition
         ]
 
     def run(self):
@@ -62,12 +60,12 @@ class BreathingThread(QThread):
                 if not self.running:
                     break
                 self.update_colors.emit(start_color, end_color)
-                steps = duration * 30  # 30 frames per second
+                steps = duration * 30  
                 for i in range(steps):
                     if not self.running:
                         break
                     self.update_slide.emit(i / steps)
-                    self.msleep(int(1000 / 30))  # smooth 30 FPS
+                    self.msleep(int(1000 / 30))
                 self.update_slide.emit(1.0)
 
     def stop(self):
@@ -87,7 +85,7 @@ class AuraBreathApp(QWidget):
         super().__init__()
         self.setWindowTitle("AuraBreath")
         self.setWindowIcon(QIcon("breath_icon.ico"))
-        self.resize(500, 400)  # Resizable by default!
+        self.resize(500, 400) 
         self.setFont(QFont("Segoe UI", 10))
         self.thread = None
 
@@ -97,7 +95,6 @@ class AuraBreathApp(QWidget):
         self.stack = QStackedLayout()
         self.setLayout(self.stack)
 
-        # Main UI
         self.ui_widget = QWidget()
         ui_layout = QVBoxLayout()
 
@@ -140,7 +137,6 @@ class AuraBreathApp(QWidget):
         self.ui_widget.setLayout(ui_layout)
         self.stack.addWidget(self.ui_widget)
 
-        # Color Slide View
         self.color_widget = ColorSlideWidget()
         self.stack.addWidget(self.color_widget)
 
@@ -221,7 +217,6 @@ class AuraBreathApp(QWidget):
             QMessageBox.critical(self, "Input Error", "Use positive seconds (inhale > 0).")
             return
 
-        # Switch to color animation view
         self.stack.setCurrentWidget(self.color_widget)
 
         if self.thread:
