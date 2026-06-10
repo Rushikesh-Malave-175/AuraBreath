@@ -19,14 +19,15 @@ Python source code is available in the 'src' folder of the main branch.
 The app is great for practicing **box breathing**, **Wim Hof**, or other breathing patterns for relaxation, stress relief, or focus, while you're working.
 
 ### Inspiration
-I often found myself breathing shallow and inconsistent while coding. After reading a book on pranayama, I practiced it one day while coding. The amount of mental activeness and focus I observed was unbelievable. The problem was I often lost focus from either the breathing, or from the work i was doing, it was difficult to do two things at once. I wanted an app which would show colors so that i could sub consciosly keep track of my breathing.
+I often found myself breathing shallow and inconsistent while my using computer. After reading a book on pranayama, I practiced it one day while coding and the mental activeness and focus I observed was unbelievable. The problem was I often lost focus from either the breathing, or from the work i was doing, it was difficult to do two things at once. I wanted an app which would show colors so that i could sub consciosly keep track of my breathing.
 
 
 
 
 ### 📸 Screenshots
-![image](https://github.com/user-attachments/assets/5f0bfd67-bd96-495c-835b-d8b0bd3dda82)
-![image](https://github.com/user-attachments/assets/1af807b3-f907-4e5c-9779-a53bb5456bcc)
+
+![image](https://github.com/user-attachments/assets/c9c7bde7-c018-462e-b421-d7235023491c)
+![image](https://github.com/user-attachments/assets/a0480973-5397-441a-ae65-e792acdbe5ba)
 
 
 
